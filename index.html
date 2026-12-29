@@ -88,12 +88,9 @@
   svg .tlab{font-size:18px; font-weight:700;}
   svg .cap{font-size:13px; font-weight:700; fill:#B85E12;}
   svg .eqt{fill:#fff; font-weight:700;}
-  #eq{opacity:0; transform-box:fill-box; transform-origin:center; transform:scale(.72); transition:opacity .45s ease, transform .5s cubic-bezier(.2,.8,.25,1); pointer-events:none;}
-  #eq.on{opacity:1; transform:scale(1);}
-  #net{transition:opacity .4s ease;}
-  #net.dim{opacity:.16;}
-  #flow{transition:opacity .35s ease;}
-  #flow.off{opacity:0;}
+  #eq{pointer-events:none;}
+  .ctl button.replay{background:var(--teal-soft); border-color:#BFE3DE; color:#0A6B62;}
+  .ctl button.replay:hover{border-color:var(--teal);}
   @media (max-width:1080px){
     aside.panel{flex:1 1 100%;}
   }
@@ -120,19 +117,24 @@
     <div class="stage-card">
       <svg id="cir" viewBox="0 0 780 470" role="img" aria-label="三量程直流电表原理图">
         <!-- base wires -->
-        <g id="wires" fill="none" stroke="#18212B" stroke-width="3" stroke-linecap="round">
+        <!-- 并联区导线：等效时被压缩吸收、整体淡出 -->
+        <g id="wiresPar" fill="none" stroke="#18212B" stroke-width="3" stroke-linecap="round">
           <line x1="90" y1="330" x2="140" y2="330"/>
           <line x1="240" y1="330" x2="340" y2="330"/>
           <line x1="440" y1="330" x2="490" y2="330"/>
           <line x1="90" y1="330" x2="90" y2="140"/>
           <line x1="90" y1="140" x2="172" y2="140"/>
-          <line x1="228" y1="140" x2="540" y2="140"/>
-          <line x1="640" y1="140" x2="690" y2="140"/>
+          <line x1="228" y1="140" x2="490" y2="140"/>
           <line x1="490" y1="140" x2="490" y2="330"/>
-          <line x1="90" y1="330" x2="90" y2="386"/>
           <line x1="290" y1="330" x2="290" y2="386"/>
           <line x1="490" y1="330" x2="490" y2="386"/>
+        </g>
+        <!-- 保留区导线：+ 端、R3 支路、3 号接线柱 -->
+        <g id="wiresRest" fill="none" stroke="#18212B" stroke-width="3" stroke-linecap="round">
+          <line x1="490" y1="140" x2="540" y2="140"/>
+          <line x1="640" y1="140" x2="690" y2="140"/>
           <line x1="690" y1="140" x2="690" y2="386"/>
+          <line x1="90" y1="330" x2="90" y2="386"/>
         </g>
 
         <!-- flow layer: glow + moving dots -->
@@ -163,15 +165,42 @@
           </g>
         </g>
 
+        <!-- morph copies: 并联子网络（会被压缩成 G'） -->
+        <g id="morph" opacity="0">
+          <g fill="none" stroke="#18212B" stroke-width="3" stroke-linecap="round">
+            <line x1="90" y1="330" x2="90" y2="140"/>
+            <line x1="90" y1="140" x2="172" y2="140"/>
+            <line x1="228" y1="140" x2="490" y2="140"/>
+            <line x1="490" y1="140" x2="490" y2="330"/>
+            <line x1="90" y1="330" x2="140" y2="330"/>
+            <line x1="240" y1="330" x2="340" y2="330"/>
+            <line x1="440" y1="330" x2="490" y2="330"/>
+          </g>
+          <circle cx="200" cy="140" r="28" fill="#FFFFFF" stroke="#18212B" stroke-width="3"/>
+          <rect x="140" y="316" width="100" height="28" rx="4" fill="#FFFFFF" stroke="#18212B" stroke-width="3"/>
+          <rect x="340" y="316" width="100" height="28" rx="4" fill="#FFFFFF" stroke="#18212B" stroke-width="3"/>
+          <g id="morphTxt">
+            <text x="200" y="148" text-anchor="middle" class="glab">G</text>
+            <text x="200" y="196" text-anchor="middle" class="sml">I<tspan dy="4" font-size="10.5">g</tspan><tspan dy="-4"> = 5 mA</tspan></text>
+            <text x="200" y="214" text-anchor="middle" class="sml">R<tspan dy="4" font-size="10.5">g</tspan><tspan dy="-4"> = 10 Ω</tspan></text>
+            <text x="190" y="304" text-anchor="middle" class="rlab">R<tspan dy="5" font-size="12.5">1</tspan></text>
+            <text x="390" y="304" text-anchor="middle" class="rlab">R<tspan dy="5" font-size="12.5">2</tspan></text>
+          </g>
+        </g>
+
         <!-- terminals -->
         <g id="terms">
           <circle cx="90" cy="392" r="6.5" fill="#FFFFFF" stroke="#18212B" stroke-width="3"/>
-          <circle cx="290" cy="392" r="6.5" fill="#FFFFFF" stroke="#18212B" stroke-width="3"/>
-          <circle cx="490" cy="392" r="6.5" fill="#FFFFFF" stroke="#18212B" stroke-width="3"/>
+          <g id="tm12">
+            <circle cx="290" cy="392" r="6.5" fill="#FFFFFF" stroke="#18212B" stroke-width="3"/>
+            <circle cx="490" cy="392" r="6.5" fill="#FFFFFF" stroke="#18212B" stroke-width="3"/>
+          </g>
           <circle cx="690" cy="392" r="6.5" fill="#FFFFFF" stroke="#18212B" stroke-width="3"/>
           <text x="90" y="428" text-anchor="middle" class="tlab">+</text>
-          <text x="290" y="428" text-anchor="middle" class="tlab">1</text>
-          <text x="490" y="428" text-anchor="middle" class="tlab">2</text>
+          <g id="tm12b">
+            <text x="290" y="428" text-anchor="middle" class="tlab">1</text>
+            <text x="490" y="428" text-anchor="middle" class="tlab">2</text>
+          </g>
           <text x="690" y="428" text-anchor="middle" class="tlab">3</text>
           <circle id="ringP" cx="90" cy="392" r="15" fill="none" stroke="#E07A2A" stroke-width="2.6" opacity="0"/>
           <circle id="ring1" cx="290" cy="392" r="15" fill="none" stroke="#E07A2A" stroke-width="2.6" opacity="0"/>
@@ -182,18 +211,29 @@
           <text id="cap3" x="690" y="456" text-anchor="middle" class="cap" opacity="0">10 V 档</text>
         </g>
 
-        <!-- equivalent overlay -->
+        <!-- equivalent overlay: 逐帧由 JS 驱动（不靠 CSS class） -->
         <g id="eq">
-          <rect x="46" y="82" width="480" height="294" rx="18" fill="rgba(14,143,131,0.06)" stroke="#0E8F83" stroke-width="2.4" stroke-dasharray="9 7"/>
-          <text x="286" y="112" text-anchor="middle" style="font-size:14px; font-weight:700; fill:#0A6B62;">并联部分 整体等效</text>
-          <rect x="108" y="160" width="356" height="120" rx="16" fill="#0E8F83"/>
-          <text x="286" y="204" text-anchor="middle" class="eqt" style="font-size:24px;">等效表头 G′</text>
-          <text x="286" y="244" text-anchor="middle" class="eqt" style="font-size:17px;">I<tspan dy="4" font-size="12">g</tspan><tspan dy="-4">′ = 10 mA　　R</tspan><tspan dy="4" font-size="12">g</tspan><tspan dy="-4">′ = 5 Ω</tspan></text>
-          <text x="286" y="314" text-anchor="middle" style="font-size:14px; fill:#0A6B62;">R<tspan dy="4" font-size="10.5">g</tspan><tspan dy="-4">′ = R</tspan><tspan dy="4" font-size="10.5">g</tspan><tspan dy="-4"> ∥ (R</tspan><tspan dy="4" font-size="10.5">1</tspan><tspan dy="-4">+R</tspan><tspan dy="4" font-size="10.5">2</tspan><tspan dy="-4">) = 10×10 ÷ (10+10) = 5 Ω</tspan></text>
-          <text x="612" y="186" text-anchor="middle" style="font-size:14px; font-weight:700; fill:#0A6B62;">G′ 与 R<tspan dy="4" font-size="10.5">3</tspan><tspan dy="-4"> 串联</tspan></text>
-          <text x="612" y="208" text-anchor="middle" style="font-size:14px; font-weight:700; fill:#0A6B62;">→ 量程 10 V</text>
-          <text x="612" y="238" text-anchor="middle" style="font-size:12.5px; fill:#4B5B6B;">10 V = 10 mA×(5 Ω+R<tspan dy="4" font-size="9.5">3</tspan><tspan dy="-4">)</tspan></text>
-          <text x="612" y="260" text-anchor="middle" style="font-size:13px; font-weight:700; fill:#0A6B62;">R<tspan dy="4" font-size="10">3</tspan><tspan dy="-4"> = 995 Ω</tspan></text>
+          <rect id="eqFrame" x="46" y="82" width="480" height="294" rx="18" fill="rgba(14,143,131,0.06)" stroke="#0E8F83" stroke-width="2.4" opacity="0"/>
+          <text id="eqTitle" x="286" y="108" text-anchor="middle" style="font-size:14px; font-weight:700; fill:#0A6B62;" opacity="0">并联部分 整体等效</text>
+          <g id="eqLeads" opacity="0" fill="none" stroke="#0E8F83" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+            <polyline points="90,330 90,235 110,235"/>
+            <polyline points="462,235 490,235 490,140"/>
+          </g>
+          <g id="eqChip" opacity="0">
+            <rect id="eqChipRect" x="90" y="233.5" width="400" height="3" rx="1.5" fill="#0E8F83"/>
+            <g id="eqChipTxt" opacity="0">
+              <text x="286" y="206" text-anchor="middle" class="eqt" style="font-size:25px;">等效表头 G′</text>
+              <text x="286" y="248" text-anchor="middle" class="eqt" style="font-size:17px;">I<tspan dy="4" font-size="12">g</tspan><tspan dy="-4">′ = 10 mA　　R</tspan><tspan dy="4" font-size="12">g</tspan><tspan dy="-4">′ = 5 Ω</tspan></text>
+            </g>
+          </g>
+          <text id="eqDeriv" x="286" y="316" text-anchor="middle" style="font-size:14px; fill:#0A6B62;" opacity="0">R<tspan dy="4" font-size="10.5">g</tspan><tspan dy="-4">′ = R</tspan><tspan dy="4" font-size="10.5">g</tspan><tspan dy="-4"> ∥ (R</tspan><tspan dy="4" font-size="10.5">1</tspan><tspan dy="-4">+R</tspan><tspan dy="4" font-size="10.5">2</tspan><tspan dy="-4">) = 10×10 ÷ (10+10) = 5 Ω</tspan></text>
+          <g id="eqRight" opacity="0">
+            <text x="612" y="186" text-anchor="middle" style="font-size:14px; font-weight:700; fill:#0A6B62;">G′ 与 R<tspan dy="4" font-size="10.5">3</tspan><tspan dy="-4"> 串联</tspan></text>
+            <text x="612" y="208" text-anchor="middle" style="font-size:14px; font-weight:700; fill:#0A6B62;">→ 量程 10 V</text>
+            <text x="612" y="238" text-anchor="middle" style="font-size:12.5px; fill:#4B5B6B;">10 V = 10 mA×(5 Ω+R<tspan dy="4" font-size="9.5">3</tspan><tspan dy="-4">)</tspan></text>
+            <text x="612" y="262" text-anchor="middle" style="font-size:13px; font-weight:700; fill:#0A6B62;">R<tspan dy="4" font-size="10">3</tspan><tspan dy="-4"> = 995 Ω</tspan></text>
+          </g>
+          <rect id="r3Pulse" x="532" y="118" width="116" height="44" rx="12" fill="none" stroke="#0E8F83" stroke-width="3" opacity="0"/>
         </g>
       </svg>
 
@@ -202,6 +242,7 @@
         <button id="b1" class="eqb" data-step="1">② 等效 → 表头 G′</button>
         <button id="b2" data-step="2">③ 10 V 档（+ 与 3）</button>
         <button id="b3" data-step="3">④ 1 A 档（+ 与 1）</button>
+        <button id="btnReplay" class="replay" hidden>↺ 重播等效动画</button>
         <span class="sp"></span>
         <button id="btnPlay" class="play">▶ 自动演示</button>
       </div>
@@ -316,16 +357,16 @@
 
   /* ================= 步骤脚本 ================= */
   var STEPS = [
-    { mode:'m10', eq:false, btn:'b0',
+    { mode:'m10', eq:false, btn:'b0', dur:4300,
       t:'① 10 mA 档：接 + 与 2',
       x:'表头 G 与 (R<sub>1</sub>+R<sub>2</sub>) 并联。总电流 10 mA 是表头满偏 5 mA 的 2 倍 → 两支路电流相等 → R<sub>1</sub>+R<sub>2</sub> = R<sub>g</sub> = 10 Ω。' },
-    { mode:'v10', eq:true, btn:'b1',
+    { mode:'v10', eq:true, btn:'b1', dur:5800,
       t:'② 等效法：把并联部分整体看成“新表头 G′”',
       x:'G′ 的满偏电流 I<sub>g</sub>′ = 5 mA + 5 mA = 10 mA；内阻 R<sub>g</sub>′ = R<sub>g</sub> ∥ (R<sub>1</sub>+R<sub>2</sub>) = 10×10 ÷ 20 = 5 Ω。' },
-    { mode:'v10', eq:false, btn:'b2',
+    { mode:'v10', eq:false, btn:'b2', dur:4600,
       t:'③ 10 V 档：接 + 与 3',
       x:'G′ 与 R<sub>3</sub> 串联：10 V = I<sub>g</sub>′·(R<sub>g</sub>′ + R<sub>3</sub>) = 10 mA×(5 Ω + R<sub>3</sub>) → R<sub>3</sub> = 1000 − 5 = 995 Ω。' },
-    { mode:'a1', eq:false, btn:'b3',
+    { mode:'a1', eq:false, btn:'b3', dur:5000,
       t:'④ 1 A 档：接 + 与 1',
       x:'(G 串 R<sub>2</sub>) 支路与 R<sub>1</sub> 并联分流：995 mA×R<sub>1</sub> = 5 mA×(R<sub>2</sub>+10 Ω)，又 R<sub>1</sub>+R<sub>2</sub> = 10 Ω → R<sub>1</sub> = 0.1 Ω，R<sub>2</sub> = 9.9 Ω。' }
   ];
@@ -341,6 +382,104 @@
   var glowG = $('glow'), dotsG = $('dots'), flowG = $('flow'), netG = $('net'), eqG = $('eq');
   var rings = { plus:$('ringP'), t1:$('ring1'), t2:$('ring2'), t3:$('ring3') };
   var caps  = { t1:$('cap1'), t2:$('cap2'), t3:$('cap3') };
+
+  /* ================= 等效形变动画所需 DOM ================= */
+  var wiresPar = $('wiresPar'), gG = $('gG'), gR1 = $('gR1'), gR2 = $('gR2'),
+      tm12 = $('tm12'), tm12b = $('tm12b'), morphTxt = $('morphTxt');
+  var morphG = $('morph'), eqFrame = $('eqFrame'), eqTitle = $('eqTitle'), eqLeads = $('eqLeads'),
+      eqChip = $('eqChip'), eqChipRect = $('eqChipRect'), eqChipTxt = $('eqChipTxt'),
+      eqDeriv = $('eqDeriv'), eqRight = $('eqRight'), r3Pulse = $('r3Pulse');
+  var EQ_T = 2.9;               // 动画总时长（秒）
+  var EQ_PER = 2 * (480 + 294); // eqFrame 周长，用于描边生长
+  var lastPh = -1;
+
+  function clamp01(x){ return x < 0 ? 0 : (x > 1 ? 1 : x); }
+  function seg(t, a, b){ return clamp01((t - a) / (b - a)); }
+  function easeInOut(x){ return x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2; }
+  function easeOut(x){ return 1 - Math.pow(1 - x, 3); }
+  function lerp(a, b, k){ return a + (b - a) * k; }
+  function setA(el, k){ el.setAttribute(k[0], k[1]); }
+
+  /* ④ 等效过程的分步字幕：随动画时间切换 */
+  var EQ_PH = [
+    { at:0.00, t:'② 等效法：把并联部分整体看成“新表头 G′”',
+      x:'第 1 步 · 圈出范围：表头 G 与 (R<sub>1</sub>+R<sub>2</sub>) 并在一起，对外只有两个接线端。' },
+    { at:0.55, t:'第 2 步 · 整体压缩：两条支路合二为一',
+      x:'不再区分内部两条支路——对外只看“总电流”和“总电压”，效果与一个新表头完全相同。' },
+    { at:1.25, t:'第 3 步 · 合并成新表头 G′',
+      x:'I<sub>g</sub>′ = 5 mA + 5 mA = 10 mA（两支路电流相加）；R<sub>g</sub>′ = R<sub>g</sub> ∥ (R<sub>1</sub>+R<sub>2</sub>) = 10×10 ÷ 20 = 5 Ω。' },
+    { at:1.95, t:'第 4 步 · G′ 与 R<sub>3</sub> 串联 → 10 V 档',
+      x:'10 V = I<sub>g</sub>′·(R<sub>g</sub>′ + R<sub>3</sub>) = 10 mA×(5 Ω + R<sub>3</sub>) ⇒ R<sub>3</sub> = 1000 − 5 = 995 Ω。' }
+  ];
+
+  /* 非等效步骤：收起所有等效图层，恢复原电路 */
+  function resetEq(){
+    morphG.setAttribute('opacity', 0);
+    eqFrame.setAttribute('opacity', 0);
+    eqTitle.setAttribute('opacity', 0);
+    eqLeads.setAttribute('opacity', 0);
+    eqChip.setAttribute('opacity', 0);
+    eqChipTxt.setAttribute('opacity', 0);
+    eqDeriv.setAttribute('opacity', 0);
+    eqRight.setAttribute('opacity', 0);
+    r3Pulse.setAttribute('opacity', 0);
+    wiresPar.style.opacity = 1; gG.style.opacity = 1; gR1.style.opacity = 1; gR2.style.opacity = 1;
+    tm12.style.opacity = 1; tm12b.style.opacity = 1;
+    flowG.style.opacity = 1;
+  }
+
+  /* 等效动画：t = 进入该步后的秒数（>= EQ_T 即定格在终态，仅脉冲继续） */
+  function renderEq(t){
+    var pA = seg(t, 0.00, 0.50);              // ① 圈出并联部分（描边生长 + 标题）
+    var pB = easeInOut(seg(t, 0.55, 1.25));   // ② 两条支路向中线压缩
+    var pC = easeOut(seg(t, 1.25, 1.85));     // ③ 细线展开成 G′ 芯片
+    var pD = seg(t, 1.55, 1.95);              // 芯片内文字
+    var pE = seg(t, 1.95, 2.35);              // 右侧 G′ 与 R3 串联说明
+    var pF = seg(t, 2.30, 2.60);              // R3 高亮脉冲
+
+    // ① 外框：虚线框描边生长
+    eqFrame.setAttribute('opacity', pA.toFixed(3));
+    eqFrame.setAttribute('stroke-dasharray', (pA * EQ_PER).toFixed(1) + ' ' + EQ_PER);
+    eqTitle.setAttribute('opacity', seg(t, 0.28, 0.58).toFixed(3));
+
+    // ② 并联副本组：绕 (290,235) 沿 y 方向压缩；原电路同时淡成底影
+    var sy = 1 - 0.968 * pB;
+    morphG.setAttribute('transform',
+      'translate(290 235) scale(1 ' + sy.toFixed(4) + ') translate(-290 -235)');
+    var mIn  = seg(t, 0.00, 0.25);
+    var mOut = seg(t, 1.16, 1.34);
+    morphG.setAttribute('opacity', (mIn * (1 - mOut)).toFixed(3));
+    morphTxt.setAttribute('opacity', (1 - seg(t, 0.55, 0.80)).toFixed(3));
+    // 原并联区（导线 + G、R1、R2）被压缩吸收后彻底淡出；接线柱 1、2 变灰
+    var absorb = seg(t, 0.50, 1.06);
+    wiresPar.style.opacity = (1 - absorb).toFixed(3);
+    gG.style.opacity = (1 - absorb).toFixed(3);
+    gR1.style.opacity = (1 - absorb).toFixed(3);
+    gR2.style.opacity = (1 - absorb).toFixed(3);
+    tm12.style.opacity = (1 - 0.72 * absorb).toFixed(3);
+    tm12b.style.opacity = (1 - 0.72 * absorb).toFixed(3);
+    flowG.style.opacity = (1 - seg(t, 0.10, 0.45)).toFixed(3);
+
+    // ③ 芯片：从一条 400×3 的细线长成 356×120 的 G′ 方块
+    var k = pC;
+    var cx = lerp(90, 108, k), cy = lerp(233.5, 160, k),
+        cw = lerp(400, 356, k), ch = lerp(3, 120, k), cr = lerp(1.5, 16, k);
+    eqChipRect.setAttribute('x', cx.toFixed(2));
+    eqChipRect.setAttribute('y', cy.toFixed(2));
+    eqChipRect.setAttribute('width', cw.toFixed(2));
+    eqChipRect.setAttribute('height', ch.toFixed(2));
+    eqChipRect.setAttribute('rx', cr.toFixed(2));
+    eqChip.setAttribute('opacity', seg(t, 1.18, 1.34).toFixed(3));
+    eqChipTxt.setAttribute('opacity', pD.toFixed(3));
+    eqLeads.setAttribute('opacity', seg(t, 1.22, 1.45).toFixed(3));
+
+    // ④ 结论文字 + R3 脉冲
+    eqDeriv.setAttribute('opacity', seg(t, 1.80, 2.20).toFixed(3));
+    eqRight.setAttribute('opacity', pE.toFixed(3));
+    eqRight.setAttribute('transform', 'translate(' + ((1 - easeOut(pE)) * 20).toFixed(2) + ' 0)');
+    var pulse = pF > 0 ? pF * (0.55 + 0.45 * Math.sin((t - 2.30) * 6)) : 0;
+    r3Pulse.setAttribute('opacity', pulse.toFixed(3));
+  }
 
   /* ================= 电流粒子 ================= */
   var dots = [];   // { el, L, segs, phase, speed }
@@ -444,45 +583,43 @@
       caps.t3.setAttribute('opacity', 1);
     }
 
-    // equivalent / dim
-    if(eq){
-      eqG.classList.add('on');
-      netG.classList.add('dim');
-      flowG.classList.add('off');
-    } else {
-      eqG.classList.remove('on');
-      netG.classList.remove('dim');
-      flowG.classList.remove('off');
-    }
+    // 等效视图的显隐与形变全部由 renderEq(t) / resetEq() 逐帧驱动
   }
 
-  var state = { mode:'m10', eq:false, step:0 };
+  var state = { mode:'m10', eq:false, step:0, t:0, freezeT:null };
 
   function setStep(idx, fromUser){
     idx = ((idx % STEPS.length) + STEPS.length) % STEPS.length;
     var st = STEPS[idx];
-    state.step = idx; state.mode = st.mode; state.eq = st.eq;
+    state.step = idx; state.mode = st.mode; state.eq = st.eq; state.t = 0; lastPh = -1;
     buildFlow(st.mode);
+    if(st.eq){ renderEq(0); } else { resetEq(); }
     paint(st.mode, st.eq);
     $('bnT').textContent = st.t;
     $('bnX').innerHTML = st.x;
     ['b0','b1','b2','b3'].forEach(function(id, i){ $(id).classList.toggle('on', i === idx); });
-    if(fromUser) stopAuto();
+    $('btnReplay').hidden = !st.eq;
+    if(fromUser){ state.freezeT = null; stopAuto(); }
   }
 
   /* ================= 自动演示 ================= */
   var autoTimer = null;
   function stopAuto(){
-    if(autoTimer){ clearInterval(autoTimer); autoTimer = null; }
+    if(autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
     $('btnPlay').textContent = '▶ 自动演示';
+  }
+  function scheduleNext(){
+    autoTimer = setTimeout(function(){
+      autoTimer = null;
+      setStep(state.step + 1, false);
+      if(state.step === 0){ stopAuto(); return; }   // 回到第 1 步后停
+      scheduleNext();
+    }, STEPS[state.step].dur || 4500);
   }
   function startAuto(){
     stopAuto();
     $('btnPlay').textContent = '⏸ 停止演示';
-    autoTimer = setInterval(function(){
-      setStep(state.step + 1, false);
-      if(state.step === 0){ /* 回到第 1 步后停 */ stopAuto(); }
-    }, 4600);
+    scheduleNext();
   }
 
   /* ================= 事件绑定 ================= */
@@ -493,14 +630,30 @@
     if(autoTimer) stopAuto();
     else { setStep(0, false); startAuto(); }
   });
+  $('btnReplay').addEventListener('click', function(){
+    state.t = 0; lastPh = -1;
+    renderEq(0);
+    $('bnT').innerHTML = EQ_PH[0].t;
+    $('bnX').innerHTML = EQ_PH[0].x;
+  });
 
   /* ================= 主循环 ================= */
   function loop(ts){
     if(!lastTs) lastTs = ts;
     var dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
-    if(!state.eq){
-      clock += dt;
+    clock += dt;
+    if(state.eq){
+      if(state.freezeT != null) state.t = state.freezeT; else state.t += dt;
+      renderEq(state.t);
+      var ph = 0;
+      for(var i = 0; i < EQ_PH.length; i++){ if(state.t >= EQ_PH[i].at) ph = i; }
+      if(ph !== lastPh){
+        lastPh = ph;
+        $('bnT').innerHTML = EQ_PH[ph].t;
+        $('bnX').innerHTML = EQ_PH[ph].x;
+      }
+    } else {
       drawDots();
     }
     window.requestAnimationFrame(loop);
@@ -533,7 +686,9 @@
       return { ok:ok, results:out };
     },
     setStep: setStep,
-    state: function(){ return { mode:state.mode, eq:state.eq, step:state.step }; }
+    renderEq: function(t){ state.freezeT = t; renderEq(t); },
+    EQ_T: EQ_T,
+    state: function(){ return { mode:state.mode, eq:state.eq, step:state.step, t:state.t }; }
   };
 
   /* ================= 初始化（必须放在最后） ================= */
@@ -541,6 +696,7 @@
     var q = new URLSearchParams(location.search);
     var s = parseInt(q.get('step') || '0', 10);
     setStep(isNaN(s) ? 0 : s, false);
+    if(q.get('t') != null && !isNaN(parseFloat(q.get('t')))) state.freezeT = parseFloat(q.get('t'));
     window.requestAnimationFrame(loop);
   })();
 })();
