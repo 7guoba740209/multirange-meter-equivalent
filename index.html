@@ -89,10 +89,10 @@
   svg .cap{font-size:13px; font-weight:700; fill:#B85E12;}
   svg .eqt{fill:#fff; font-weight:700;}
   #eq{pointer-events:none;}
-  svg .dirlab{font-size:12.5px; font-weight:700; fill:#A85410;}
-  .dirarrow{fill:#C0601A; stroke:#FFFFFF; stroke-width:1.6; paint-order:stroke; stroke-linejoin:round;}
+  svg .dirlab{font-size:13px; font-weight:800; fill:#9A1108; paint-order:stroke; stroke:#FFFFFF; stroke-width:3; stroke-linejoin:round;}
+  .dirarrow{fill:#A8140A; stroke:#FFFFFF; stroke-width:2.2; paint-order:stroke; stroke-linejoin:round;}
   .lgd{display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12.5px; color:var(--muted); line-height:1.5;}
-  .lgd b{color:#A85410; font-weight:600;}
+  .lgd b{color:#9A1108; font-weight:700;}
   .lgd svg{flex:0 0 auto;}
   .lgd{transition:opacity .3s ease;}
   .ctl button.replay{background:var(--teal-soft); border-color:#BFE3DE; color:#0A6B62;}
@@ -145,7 +145,7 @@
 
         <!-- flow layer: glow + moving dots -->
         <g id="flow">
-          <g id="glow" fill="none" stroke="#E07A2A" stroke-opacity="0.16" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></g>
+          <g id="glow" fill="none" stroke="#FF4E00" stroke-opacity="0.12" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"></g>
           <g id="dots"></g>
           <g id="dirLab"></g>
         </g>
@@ -254,7 +254,7 @@
         <button id="btnPlay" class="play">▶ 自动演示</button>
       </div>
       <div class="lgd">
-        <svg width="40" height="12" viewBox="0 0 40 12" aria-hidden="true"><path d="M20 0.8 L34 6 L20 11.2 L23 6 Z" fill="#E07A2A"/><path d="M2 0.8 L16 6 L2 11.2 L5 6 Z" fill="#E07A2A" opacity=".55"/></svg>
+        <svg width="40" height="12" viewBox="0 0 40 12" aria-hidden="true"><path d="M20 0.8 L34 6 L20 11.2 L23 6 Z" fill="#E5300B"/><path d="M2 0.8 L16 6 L2 11.2 L5 6 Z" fill="#E5300B" opacity=".5"/></svg>
         <span>箭头指向 = <b>电流方向</b>（从 + 端流入、从所选接线柱流出）；箭头越密、游得越快 = <b>电流越大</b></span>
       </div>
       <div class="banner" id="banner">
@@ -571,11 +571,15 @@
       var spacing = 62 - 42 * rel;             // px between arrows
       var n = Math.max(2, Math.min(60, Math.round(path.L / spacing)));
       var speed = 70 + 290 * rel;              // px / s
-      var sc = 0.78 + 0.50 * rel;              // 箭头缩放
+      var sc = 1.14 + 0.30 * rel;              // 小电流箭头也保证够粗，不被抗锯齿吃掉              // 箭头缩放
       for(var i = 0; i < n; i++){
         var el = document.createElementNS(NS, 'path');
         el.setAttribute('d', DART);
-        el.setAttribute('fill', '#E07A2A');
+        el.setAttribute('fill', '#E5300B');
+        el.setAttribute('stroke', '#FFFFFF');
+        el.setAttribute('stroke-width', (0.45 + 0.60 * rel).toFixed(2));   // 小箭头白边收细，别把红色吃掉
+        el.setAttribute('paint-order', 'stroke');
+        el.setAttribute('stroke-linejoin', 'round');
         dotsG.appendChild(el);
         dots.push({ el:el, path:path, phase:(i / n), speed:speed, sc:sc });
       }
