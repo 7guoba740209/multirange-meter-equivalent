@@ -89,6 +89,12 @@
   svg .cap{font-size:13px; font-weight:700; fill:#B85E12;}
   svg .eqt{fill:#fff; font-weight:700;}
   #eq{pointer-events:none;}
+  svg .dirlab{font-size:12.5px; font-weight:700; fill:#A85410;}
+  .dirarrow{fill:#C0601A; stroke:#FFFFFF; stroke-width:1.6; paint-order:stroke; stroke-linejoin:round;}
+  .lgd{display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12.5px; color:var(--muted); line-height:1.5;}
+  .lgd b{color:#A85410; font-weight:600;}
+  .lgd svg{flex:0 0 auto;}
+  .lgd{transition:opacity .3s ease;}
   .ctl button.replay{background:var(--teal-soft); border-color:#BFE3DE; color:#0A6B62;}
   .ctl button.replay:hover{border-color:var(--teal);}
   @media (max-width:1080px){
@@ -141,6 +147,7 @@
         <g id="flow">
           <g id="glow" fill="none" stroke="#E07A2A" stroke-opacity="0.16" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></g>
           <g id="dots"></g>
+          <g id="dirLab"></g>
         </g>
 
         <!-- components -->
@@ -246,6 +253,10 @@
         <span class="sp"></span>
         <button id="btnPlay" class="play">▶ 自动演示</button>
       </div>
+      <div class="lgd">
+        <svg width="40" height="12" viewBox="0 0 40 12" aria-hidden="true"><path d="M20 0.8 L34 6 L20 11.2 L23 6 Z" fill="#E07A2A"/><path d="M2 0.8 L16 6 L2 11.2 L5 6 Z" fill="#E07A2A" opacity=".55"/></svg>
+        <span>箭头指向 = <b>电流方向</b>（从 + 端流入、从所选接线柱流出）；箭头越密、游得越快 = <b>电流越大</b></span>
+      </div>
       <div class="banner" id="banner">
         <div class="bt" id="bnT"></div>
         <div class="bx" id="bnX"></div>
@@ -255,6 +266,7 @@
     <aside class="panel">
       <div class="ptitle">实时读数（满偏状态）</div>
       <div class="rd"><span>量程 / 接线柱</span><b id="oRange">10 mA（+ 与 2）</b></div>
+      <div class="rd"><span>电流方向</span><b id="oDir">＋ 流入 → 2 号柱流出</b></div>
       <div class="rd"><span>干路满偏电流 I</span><b id="oI" class="hl">10.0 mA</b></div>
       <div class="rd"><span>表头电流 I<sub>g</sub></span><b id="oIG">5.0 mA</b></div>
       <div class="rd"><span>分流支路电流</span><b id="oIsh" class="hl">5.0 mA</b></div>
@@ -310,18 +322,44 @@
 
   /* ================= 电路拓扑路径（节点坐标） ================= */
   var A = [90,330], B = [290,330], C = [490,330], GC = [200,140], TG = [690,392];
+  var T1E = [290,386], T2E = [490,386];   // 1、2 号接线柱上缘：电流汇合后从这里流出
   var PATHS = {
     m10: [
-      { pts: [A,[90,140],GC,[490,140],C], cur: P.IG },
-      { pts: [A, C],                      cur: P.IG }
+      { pts: [A,[90,140],GC,[490,140],C,T2E], cur: P.IG },
+      { pts: [A, C, T2E],                     cur: P.IG }
     ],
     a1: [
-      { pts: [A, B],                               cur: 0.995 },
-      { pts: [A,[90,140],GC,[490,140],C, B],       cur: P.IG }
+      { pts: [A, B, T1E],                          cur: 0.995 },
+      { pts: [A,[90,140],GC,[490,140],C, B, T1E],  cur: P.IG }
     ],
     v10: [
       { pts: [A,[90,140],GC,[490,140],[690,140],TG],       cur: P.IG },
       { pts: [A, C, [490,140], [690,140], TG],             cur: P.IG }
+    ]
+  };
+  /* 固定方向标注：箭头 + 支路电流值（随电流图层一起显隐） */
+  var ANNOT = {
+    m10: [
+      { x:452, y:140, deg:0,   lab:'I<tspan dy="3" font-size="9.5">g</tspan><tspan dy="-3"> = 5 mA</tspan>', lx:446, ly:124, anchor:'middle' },
+      { x:466, y:330, deg:0,   lab:'I<tspan dy="3" font-size="9.5">支</tspan><tspan dy="-3"> = 5 mA</tspan>', lx:446, ly:355, anchor:'middle' },
+      { x:90,  y:362, deg:-90, lab:'10 mA 流入', lx:104, ly:366, anchor:'start' },
+      { x:490, y:362, deg:90,  lab:'10 mA 流出', lx:506, ly:366, anchor:'start' }
+    ],
+    a1: [
+      { x:114, y:330, deg:0,   lab:'995 mA', lx:120, ly:354, anchor:'middle' },
+      { x:90,  y:300, deg:-90, lab:'5 mA', lx:102, ly:304, anchor:'start' },
+      { x:452, y:140, deg:0,   lab:'5 mA', lx:452, ly:124, anchor:'middle' },
+      { x:490, y:300, deg:90,  lab:'5 mA', lx:478, ly:304, anchor:'end' },
+      { x:466, y:330, deg:180, lab:'5 mA', lx:452, ly:355, anchor:'middle' },
+      { x:90,  y:362, deg:-90, lab:'1 A 流入', lx:74, ly:370, anchor:'end' },
+      { x:290, y:362, deg:90,  lab:'1 A 流出', lx:306, ly:366, anchor:'start' }
+    ],
+    v10: [
+      { x:452, y:140, deg:0,   lab:'5 mA', lx:452, ly:124, anchor:'middle' },
+      { x:466, y:330, deg:0,   lab:'5 mA', lx:452, ly:355, anchor:'middle' },
+      { x:672, y:140, deg:0,   lab:'10 mA', lx:672, ly:124, anchor:'middle' },
+      { x:90,  y:362, deg:-90, lab:'10 mA 流入', lx:104, ly:366, anchor:'start' },
+      { x:690, y:362, deg:90,  lab:'10 mA 流出', lx:674, ly:366, anchor:'end' }
     ]
   };
   var MAXCUR = { m10: 0.005, a1: 0.995, v10: 0.005 };
@@ -359,16 +397,16 @@
   var STEPS = [
     { mode:'m10', eq:false, btn:'b0', dur:4300,
       t:'① 10 mA 档：接 + 与 2',
-      x:'表头 G 与 (R<sub>1</sub>+R<sub>2</sub>) 并联。总电流 10 mA 是表头满偏 5 mA 的 2 倍 → 两支路电流相等 → R<sub>1</sub>+R<sub>2</sub> = R<sub>g</sub> = 10 Ω。' },
+      x:'表头 G 与 (R<sub>1</sub>+R<sub>2</sub>) 并联。总电流 10 mA 是表头满偏 5 mA 的 2 倍 → 两支路电流相等 → R<sub>1</sub>+R<sub>2</sub> = R<sub>g</sub> = 10 Ω。<br><b>电流方向</b>：从 + 端流入，分两条支路各 5 mA，在 2 号接线柱汇合流出。' },
     { mode:'v10', eq:true, btn:'b1', dur:5800,
       t:'② 等效法：把并联部分整体看成“新表头 G′”',
       x:'G′ 的满偏电流 I<sub>g</sub>′ = 5 mA + 5 mA = 10 mA；内阻 R<sub>g</sub>′ = R<sub>g</sub> ∥ (R<sub>1</sub>+R<sub>2</sub>) = 10×10 ÷ 20 = 5 Ω。' },
     { mode:'v10', eq:false, btn:'b2', dur:4600,
       t:'③ 10 V 档：接 + 与 3',
-      x:'G′ 与 R<sub>3</sub> 串联：10 V = I<sub>g</sub>′·(R<sub>g</sub>′ + R<sub>3</sub>) = 10 mA×(5 Ω + R<sub>3</sub>) → R<sub>3</sub> = 1000 − 5 = 995 Ω。' },
+      x:'G′ 与 R<sub>3</sub> 串联：10 V = I<sub>g</sub>′·(R<sub>g</sub>′ + R<sub>3</sub>) = 10 mA×(5 Ω + R<sub>3</sub>) → R<sub>3</sub> = 1000 − 5 = 995 Ω。<br><b>电流方向</b>：从 + 端流入，经 G′、R<sub>3</sub> 串联回路，从 3 号接线柱流出。' },
     { mode:'a1', eq:false, btn:'b3', dur:5000,
       t:'④ 1 A 档：接 + 与 1',
-      x:'(G 串 R<sub>2</sub>) 支路与 R<sub>1</sub> 并联分流：995 mA×R<sub>1</sub> = 5 mA×(R<sub>2</sub>+10 Ω)，又 R<sub>1</sub>+R<sub>2</sub> = 10 Ω → R<sub>1</sub> = 0.1 Ω，R<sub>2</sub> = 9.9 Ω。' }
+      x:'(G 串 R<sub>2</sub>) 支路与 R<sub>1</sub> 并联分流：995 mA×R<sub>1</sub> = 5 mA×(R<sub>2</sub>+10 Ω)，又 R<sub>1</sub>+R<sub>2</sub> = 10 Ω → R<sub>1</sub> = 0.1 Ω，R<sub>2</sub> = 9.9 Ω。<br><b>电流方向</b>：从 + 端流入，995 mA 经 R<sub>1</sub> 到 1 号柱，5 mA 经 G、R<sub>2</sub> 绕回 1 号柱，两路汇合流出。' }
   ];
 
   var FX = {
@@ -379,7 +417,8 @@
 
   /* ================= DOM ================= */
   var $ = function(id){ return document.getElementById(id); };
-  var glowG = $('glow'), dotsG = $('dots'), flowG = $('flow'), netG = $('net'), eqG = $('eq');
+  var glowG = $('glow'), dotsG = $('dots'), dirLab = $('dirLab'), flowG = $('flow'), netG = $('net'), eqG = $('eq');
+  var lgdEl = document.querySelector('.lgd');
   var rings = { plus:$('ringP'), t1:$('ring1'), t2:$('ring2'), t3:$('ring3') };
   var caps  = { t1:$('cap1'), t2:$('cap2'), t3:$('cap3') };
 
@@ -508,9 +547,13 @@
     return [0,0];
   }
 
+  /* 箭头粒子：尖端朝 +x 的小飞镖，按路径切线旋转，方向一眼可辨 */
+  var DART = 'M 7.2 0 L 0.6 -3.8 L 0.6 -1.5 L -6 -1.5 L -6 1.5 L 0.6 1.5 L 0.6 3.8 Z';
+
   function buildFlow(mode){
     while(glowG.firstChild) glowG.removeChild(glowG.firstChild);
     while(dotsG.firstChild) dotsG.removeChild(dotsG.firstChild);
+    while(dirLab.firstChild) dirLab.removeChild(dirLab.firstChild);
     dots = [];
     var list = PATHS[mode], maxc = MAXCUR[mode];
     var NS = 'http://www.w3.org/2000/svg';
@@ -524,17 +567,35 @@
       pl.setAttribute('points', def.pts.map(function(q){ return q[0] + ',' + q[1]; }).join(' '));
       glowG.appendChild(pl);
 
-      // dot spacing & speed from relative current
-      var spacing = 62 - 42 * rel;             // px between dots
-      var n = Math.max(2, Math.min(46, Math.round(path.L / spacing)));
+      // 间距 / 速度 / 尺寸 都由相对电流 rel 决定
+      var spacing = 62 - 42 * rel;             // px between arrows
+      var n = Math.max(2, Math.min(60, Math.round(path.L / spacing)));
       var speed = 70 + 290 * rel;              // px / s
-      var r = 2.3 + 2.5 * rel;
+      var sc = 0.78 + 0.50 * rel;              // 箭头缩放
       for(var i = 0; i < n; i++){
-        var c = document.createElementNS(NS, 'circle');
-        c.setAttribute('r', r.toFixed(2));
-        c.setAttribute('fill', '#E07A2A');
-        dotsG.appendChild(c);
-        dots.push({ el:c, path:path, phase:(i / n), speed:speed });
+        var el = document.createElementNS(NS, 'path');
+        el.setAttribute('d', DART);
+        el.setAttribute('fill', '#E07A2A');
+        dotsG.appendChild(el);
+        dots.push({ el:el, path:path, phase:(i / n), speed:speed, sc:sc });
+      }
+    }
+    // 固定方向标注：箭头 + 该支路电流值
+    var an = ANNOT[mode] || [];
+    for(var k = 0; k < an.length; k++){
+      var a = an[k];
+      var tri = document.createElementNS(NS, 'path');
+      tri.setAttribute('d', 'M 8 0 L -6 -5 L -6 5 Z');
+      tri.setAttribute('class', 'dirarrow');
+      tri.setAttribute('transform', 'translate(' + a.x + ' ' + a.y + ') rotate(' + a.deg + ')');
+      dirLab.appendChild(tri);
+      if(a.lab){
+        var tx = document.createElementNS(NS, 'text');
+        tx.setAttribute('x', a.lx); tx.setAttribute('y', a.ly);
+        tx.setAttribute('text-anchor', a.anchor || 'middle');
+        tx.setAttribute('class', 'dirlab');
+        tx.innerHTML = a.lab;
+        dirLab.appendChild(tx);
       }
     }
     drawDots();
@@ -543,10 +604,13 @@
   function drawDots(){
     for(var i = 0; i < dots.length; i++){
       var d = dots[i];
-      var s = (d.phase + clock * d.speed / d.path.L) % 1;
-      var pos = pointAt(d.path, s * d.path.L);
-      d.el.setAttribute('cx', pos[0].toFixed(1));
-      d.el.setAttribute('cy', pos[1].toFixed(1));
+      var s = ((d.phase + clock * d.speed / d.path.L) % 1) * d.path.L;
+      var pos = pointAt(d.path, s);
+      // 用 s±7 的弦方向当切线，过拐角时能平滑转向
+      var a = pointAt(d.path, s - 7), b = pointAt(d.path, s + 7);
+      var ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+      d.el.setAttribute('transform',
+        'translate(' + pos[0].toFixed(1) + ' ' + pos[1].toFixed(1) + ') rotate(' + ang.toFixed(1) + ') scale(' + d.sc.toFixed(2) + ')');
     }
   }
 
@@ -556,6 +620,7 @@
 
     // readouts
     $('oRange').textContent = r.range + '（' + r.term + '）';
+    $('oDir').textContent = ({ m10:'＋ 流入 → 2 号柱流出', a1:'＋ 流入 → 1 号柱流出', v10:'＋ 流入 → 3 号柱流出' })[mode];
     $('oI').textContent   = fI(r.I);
     $('oIG').textContent  = fI(r.IG);
     $('oIsh').textContent = fI(r.Ish);
@@ -583,6 +648,8 @@
       caps.t3.setAttribute('opacity', 1);
     }
 
+    // 等效视图无电流箭头：图例淡出
+    lgdEl.style.opacity = eq ? 0.28 : 1;
     // 等效视图的显隐与形变全部由 renderEq(t) / resetEq() 逐帧驱动
   }
 
